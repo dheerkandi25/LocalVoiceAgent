@@ -1,4 +1,4 @@
-import {asBase64, prepare, record} from './audio.js';
+import {asBase64, prepare, record, enablePlayback, canStream, closePlayback, playStream} from './audio.js';
 import {icon, drawStudio} from './art.js';
 
 const $ = id => document.getElementById(id);
@@ -70,6 +70,7 @@ async function api(path, data, signal) {
     const payload = await result.json().catch(()=>({}));
     throw Error(payload.detail || 'Local server unavailable. Check the terminal.');
   }
+  if (path==='speak?stream=true') return result.body;
   return path==='speak' ? result.blob() : (await result.json()).text;
 }
 
@@ -85,6 +86,7 @@ function interrupt() {
 
 async function run(job, target='chatError') {
   if(isBusy()) return;
+  if (active && !canStream()) enablePlayback();
   const current = new AbortController();
   task=current;
   notice(target);
@@ -208,9 +210,17 @@ function bubble(role,text) {
 
 async function speak(text,button,signal) {
   update('generating');
-  const blob=await api('speak',{audio:sample.base64,transcript:$('words').value.trim(),
-    text,consent:$('consent').checked},signal);
+  const streaming=canStream();
+  const response=await api(streaming?'speak?stream=true':'speak',{
+    audio:sample.base64,transcript:$('words').value.trim(),text,consent:$('consent').checked
+  },signal);
   signal.throwIfAborted();
+  let blob=response;
+  if(streaming) {
+    blob=await playStream(response,signal,()=>update('speaking'));
+    signal.throwIfAborted();
+    if(button===$('preview')) return;
+  }
   const url=URL.createObjectURL(blob);
   if(button===$('preview')) {
     try { await play(url,button,signal); }
@@ -222,7 +232,7 @@ async function speak(text,button,signal) {
   button.onclick=()=>replay(url,button);
   button.disabled=false;
   $('messages').scrollTop=$('messages').scrollHeight;
-  await play(url,button,signal);
+  if(!streaming) await play(url,button,signal);
   button.dataset.replay='true';
 }
 
@@ -276,6 +286,7 @@ function newChat() {
 function removeVoice() {
   newChat();
   if(sample) URL.revokeObjectURL(sample.url);
+  closePlayback();
   sample=null;
   active=false;
   $('words').value=$('quote').textContent=$('filename').textContent='';
@@ -312,6 +323,7 @@ $('consent').onchange=$('words').oninput=()=>update();
 $('listen').onclick=()=>replay(sample.url,$('listen'));
 $('activate').onclick=()=>{
   if (!sample || !$('consent').checked || !$('words').value.trim()) return;
+  enablePlayback();
   active=true;
   notice('sourceError');
   $('quote').textContent='“'+$('words').value.trim()+'”';
@@ -344,15 +356,19 @@ window.addEventListener('keydown',e=>{if(e.key==='Escape') interrupt();});
 document.addEventListener('visibilitychange',()=>{ if(document.hidden && (live || recorder || mode==='opening')) interrupt(); });
 window.addEventListener('pagehide',removeVoice);
 update();
-try {
-  const response=await fetch('/api/status');
-  const {models}=await response.json();
-  modelsReady=Object.values(models).every(Boolean);
-  $('health').textContent=modelsReady?'Models ready':'Setup required';
-  $('health').classList.toggle('ok',modelsReady);
-  if(!modelsReady) notice('warning','Run setup.command in the app folder to download the local models, then refresh.');
-} catch {
-  $('health').textContent='Server offline';
-  notice('warning','Start the local server and refresh this page.');
+async function checkModels() {
+  try {
+    const response=await fetch('/api/status');
+    const {models,preparing}=await response.json();
+    modelsReady=Object.values(models).every(Boolean);
+    $('health').textContent=preparing?'Warming up…':modelsReady?'Models ready':'Setup required';
+    $('health').classList.toggle('ok',modelsReady && !preparing);
+    if(!modelsReady) notice('warning','Run setup.command in the app folder to download the local models, then refresh.');
+    if(preparing) setTimeout(checkModels,900);
+  } catch {
+    $('health').textContent='Server offline';
+    notice('warning','Start the local server and refresh this page.');
+  }
+  update();
 }
-update();
+checkModels();

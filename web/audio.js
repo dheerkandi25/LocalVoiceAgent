@@ -107,12 +107,103 @@ export async function record(automatic, tick) {
       const elapsed = (performance.now()-start)/1000;
       tick(elapsed,rms);
       if (rms > .016) { lastSpeech=elapsed; speechTicks++; }
-      if (elapsed >= 29.7 || (automatic && ((speechTicks >= 3 && elapsed-lastSpeech > 1.3)
+      if (elapsed >= 29.7 || (automatic && ((speechTicks >= 3 && elapsed-lastSpeech > .85)
           || (!speechTicks && elapsed > 12)))) stop();
     }, 70);
     return {output,stop};
   } catch (error) {
     release();
     throw error;
+  }
+}
+
+// Resume on a user gesture so playback can start as soon as the first block arrives.
+let output;
+export function enablePlayback() {
+  try {
+    if (!output || output.state === 'closed') output = new AudioContext({latencyHint:'interactive'});
+    if (output.state !== 'running') output.resume().catch(()=>{});
+  } catch { /* Use normal WAV playback if Web Audio is unavailable. */ }
+}
+
+export function canStream() {
+  return output?.state === 'running' && !!window.ReadableStream && !!window.TextDecoder;
+}
+
+export function closePlayback() {
+  output?.close().catch(()=>{});
+  output = null;
+}
+
+async function* frames(body) {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let rest = '';
+  try {
+    while (true) {
+      const {value, done} = await reader.read();
+      if (done) break;
+      const lines = (rest+decoder.decode(value,{stream:true})).split('\n');
+      rest = lines.pop();
+      for (const line of lines) {
+        const msg = JSON.parse(line);
+        if (msg.error) throw Error(msg.error);
+        if (msg.done) return;
+        const bytes = Uint8Array.from(atob(msg.pcm), ch => ch.charCodeAt(0));
+        if (!bytes.length || bytes.length%2) throw Error('Incomplete audio block.');
+        const data = new DataView(bytes.buffer);
+        const pcm = new Float32Array(bytes.length/2);
+        for(let i=0; i<pcm.length; i++) pcm[i]=data.getInt16(2*i,true)/32768;
+        yield pcm;
+      }
+    }
+    throw Error('The audio stream ended early. Try Generate audio again.');
+  } finally {
+    await reader.cancel().catch(()=>{});
+    reader.releaseLock();
+  }
+}
+
+export async function playStream(body, signal, onStart) {
+  const context = output;
+  const queued = new Set();
+  const chunks = [];
+  let offset = 0, nextTime = 0, last;
+  function stop() {
+    for(const node of queued) node.stop();
+  }
+  signal.addEventListener('abort',stop,{once:true});
+  try {
+    for await (const pcm of frames(body)) {
+      signal.throwIfAborted();
+      if (context.state !== 'running') throw Error('Audio suspended. Tap Generate audio again.');
+      const buffer = context.createBuffer(1,pcm.length,RATE);
+      buffer.copyToChannel(pcm,0);
+      const node = context.createBufferSource();
+      node.buffer=buffer;
+      node.connect(context.destination);
+      queued.add(node);
+      last=new Promise(resolve=>{
+        node.onended=()=>{ queued.delete(node); node.disconnect(); resolve(); };
+      });
+      // A small lead absorbs GPU timing variations. Use the audio clock for gapless joins.
+      if(nextTime<context.currentTime+.005 || !nextTime) nextTime=context.currentTime+.15;
+      node.start(nextTime);
+      nextTime+=buffer.duration;
+      if (!offset) onStart();
+      chunks.push(pcm);
+      offset+=pcm.length;
+    }
+    if (!offset) throw Error('No audio received. Try Generate audio again.');
+    const audio = new Float32Array(offset);
+    let start=0;
+    for (const chunk of chunks) { audio.set(chunk,start); start+=chunk.length; }
+    // Finish playback before opening the microphone for another turn.
+    await last;
+    signal.throwIfAborted();
+    return encode(audio);
+  } finally {
+    signal.removeEventListener('abort',stop);
+    stop();
   }
 }

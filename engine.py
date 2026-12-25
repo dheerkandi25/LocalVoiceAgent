@@ -1,10 +1,11 @@
 """On-device inference. Call the engine from one dedicated thread."""
+from contextlib import closing
 import os
 import re
 
 import numpy as np
 
-from audio_io import AudioError, write_wave
+from audio_io import AudioError, RATE, write_wave
 from models import folder, installed
 
 os.environ["HF_HUB_OFFLINE"] = "1"
@@ -56,14 +57,42 @@ class Engine:
             raise AudioError("No speech detected. Please record a clear phrase.")
         return text
 
-    def reply(self, messages):
+    def _load_chat(self):
         self.check("reply")
-        from mlx_lm import load, generate
-        from mlx_lm.sample_utils import make_sampler
+        from mlx_lm import load
 
         if self.chat is None:
             self.chat = load(str(folder("reply")))
-        model, tokenizer = self.chat
+        return self.chat
+
+    def _load_voice(self):
+        self.check("speak")
+        if self.voice is None:
+            from mlx_audio.tts.utils import load_model
+            self.voice = load_model(str(folder("speak")))
+        return self.voice
+
+    def prepare(self):
+        """Pay one-time import, weight loading and chat kernel costs before the first turn."""
+        from mlx_whisper.transcribe import ModelHolder
+        import mlx.core as mx
+        from mlx_lm import generate
+
+        ModelHolder.get_model(str(folder("listen")), mx.float16)
+        model, tokenizer = self._load_chat()
+        generate(model, tokenizer, prompt="Hello", max_tokens=1, verbose=False)
+        self._load_voice()
+        # Trigger the streaming decoder's first-use kernels with a short generated
+        # tone. No user material is needed and no output is played or saved.
+        tone = (0.05 * np.sin(2 * np.pi * 220 * np.arange(RATE * 4) / RATE)).astype(np.float32)
+        with closing(self._audio_parts(tone, "Hello.", "Hello.", stream=True)) as parts:
+            next(parts, None)
+
+    def reply(self, messages):
+        from mlx_lm import generate
+        from mlx_lm.sample_utils import make_sampler
+
+        model, tokenizer = self._load_chat()
         prompt = tokenizer.apply_chat_template(
             [{"role": "system", "content": GUIDE}, *messages],
             tokenize=False, add_generation_prompt=True,
@@ -71,25 +100,45 @@ class Engine:
         return clean_reply(generate(model, tokenizer, prompt=prompt, max_tokens=110,
                                     sampler=make_sampler(temp=0.65, top_p=0.9), verbose=False))
 
-    def speak(self, audio, transcript, text):
-        self.check("speak")
+    def _audio_parts(self, audio, transcript, text, *, stream):
         import mlx.core as mx
-        from mlx_audio.tts.utils import load_model
 
-        if self.voice is None:
-            self.voice = load_model(str(folder("speak")))
+        voice = self._load_voice()
+        if int(voice.sample_rate) != RATE:
+            raise AudioError("Unexpected voice sample rate.")
         try:
-            parts = []
-            for chunk in self.voice.generate(
+            for chunk in voice.generate(
                 text=" ".join(text.split()), ref_audio=mx.array(audio),
                 ref_text=transcript.strip(), lang_code="auto", verbose=False,
                 max_tokens=360, temperature=0.75, repetition_penalty=1.5,
+                stream=stream, streaming_interval=0.48,
             ):
-                parts.append(np.asarray(chunk.audio).reshape(-1))
-            if not parts:
-                raise AudioError("No speech generated. Check the sample transcript.")
-            return write_wave(np.concatenate(parts), int(self.voice.sample_rate))
+                part = np.asarray(chunk.audio, dtype=np.float32).reshape(-1)
+                if part.size:
+                    yield part
         finally:
-            # MLX Audio can retain reference codes between requests. Keep no profile.
-            getattr(self.voice, "_icl_cache", {}).clear()
+            # Interrupted MLX streams may still hold decoder context. Never carry
+            # this or the prompt codes across requests, even after cancellation.
+            if stream:
+                voice.speech_tokenizer.decoder.reset_streaming_state()
+            getattr(voice, "_icl_cache", {}).clear()
             mx.clear_cache()
+
+    def speak(self, audio, transcript, text):
+        parts = list(self._audio_parts(audio, transcript, text, stream=False))
+        if not parts:
+            raise AudioError("No speech generated. Check the sample transcript.")
+        return write_wave(np.concatenate(parts), RATE)
+
+    def stream_speech(self, audio, transcript, text):
+        """Emit small PCM16 frames without dropping quiet frames or the final tail."""
+        count, peak = 0, 0.0
+        with closing(self._audio_parts(audio, transcript, text, stream=True)) as parts:
+            for part in parts:
+                if not np.isfinite(part).all():
+                    raise AudioError("Invalid audio received. Try a different sample.")
+                count += part.size
+                peak = max(peak, float(np.max(np.abs(part))))
+                yield (np.clip(part, -1, 1) * 32767).astype("<i2").tobytes()
+        if count < RATE // 8 or peak < 0.001:
+            raise AudioError("No usable speech came back. Try a clearer sample.")
