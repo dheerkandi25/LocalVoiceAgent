@@ -109,6 +109,8 @@ class Turn(Input):
 
 
 class Persona(Input):
+    role: Literal["Custom", "Girlfriend", "Friend", "Teacher", "Life Coach", "Motivator", "Narrator"] = "Custom"
+    prompt: str = Field(default="", max_length=1200)
     name: str = Field(default="", max_length=48)
     traits: str = Field(default="", max_length=160)
     behavior: str = Field(default="", max_length=400)
@@ -143,7 +145,7 @@ async def reply(chat: Chat):
     if messages[-1]["role"] != "user":
         raise AudioError("End your conversation with a question or message.")
     if chat.persona:
-        return {"text": await run_model(engine.reply, messages, chat.persona.model_dump())}
+        return {"text": await run_model(engine.reply, messages, chat.persona.model_dump(exclude_unset=True))}
     return {"text": await run_model(engine.reply, messages)}
 
 
