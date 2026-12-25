@@ -1,3 +1,4 @@
+import {listProfiles, readProfile, saveProfile, deleteProfile} from './profiles.js';
 import {asBase64, prepare, record, enablePlayback, canStream, closePlayback, playStream} from './audio.js';
 import {icon, drawStudio} from './art.js';
 
@@ -6,10 +7,11 @@ document.querySelectorAll('[data-icon]').forEach(el => el.append(icon(el.dataset
 drawStudio($('art'));
 const playback = new Audio();
 let modelsReady = false, sample = null, active = false, live = false, mode = 'idle';
-let task, recorder, playing, stopPlayback;
+let task, recorder, playing, stopPlayback, savedId=null;
+let persona={};
 const history = [], clips = new Set();
 const time = seconds => '0:' + String(Math.floor(seconds)).padStart(2,'0');
-const statusText = {loading:'Reading clip…', reference:'Transcribing sample…', opening:'Opening microphone…',
+const statusText = {saving:'Saving voice…',loading:'Reading clip…', reference:'Transcribing sample…', opening:'Opening microphone…',
   recording:'Recording', listening:'Listening', recognizing:'Listening back…', thinking:'Writing a reply…',
   generating:'Generating speech…', speaking:'Speaking', replaying:'Playing audio'};
 const isBusy = () => mode !== 'idle';
@@ -33,7 +35,22 @@ function update(next=mode) {
   $('active').hidden = !active;
   $('remove').hidden = !sample;
   $('activate').disabled = busy || !modelsReady || !$('consent').checked || !$('words').value.trim();
-  $('words').disabled = mode==='reference';
+  for (const id of ['words','voiceName','traits','behavior','consent']) {
+    $(id).disabled=mode==='saving' || (id==='words' && mode==='reference');
+  }
+  $('save').disabled=$('activate').disabled || !$('voiceName').value.trim();
+  $('save').textContent=savedId?'Save changes':'Save & chat';
+  $('activate').textContent=savedId?'Cancel':'Use once';
+  if(savedId) $('activate').disabled=busy;
+  $('voices').disabled=busy || $('voices').options.length<2;
+  $('newVoice').disabled=busy;
+  $('delete').hidden=!savedId;
+  $('delete').disabled=busy;
+  $('remove').disabled=mode==='saving';
+  $('remove').replaceChildren(icon('close'),savedId?'Close':'Remove');
+  $('voiceTitle').textContent=active?'Your voice':sample?'Voice profile':'Voice sample';
+  $('clear').disabled=mode==='saving' || !history.length;
+  $('cancel').hidden=mode==='saving' || (!busy && !live);
   $('browse').disabled = busy;
   $('capture').disabled = busy && !capturing;
   $('capture').classList.toggle('recording',capturing);
@@ -49,11 +66,11 @@ function update(next=mode) {
   $('send').disabled = $('message').disabled || !$('message').value.trim();
   $('live').disabled = !ready || (!live && (busy || !!$('message').value.trim()));
   $('live').setAttribute('aria-pressed',String(live));
-  $('cancel').hidden = !busy && !live;
-  $('clear').disabled = !history.length;
+
+
   $('stage').hidden = !!history.length;
   $('messages').hidden = !history.length;
-  $('headline').textContent = ready ? 'Let’s talk' : 'Ready when you are';
+  $('headline').textContent = ready ? (persona.name?'Talk to '+persona.name:'Let’s talk') : 'Ready when you are';
   $('caption').textContent = ready ? 'Type a message, tap the mic, or turn on hands-free.' :
     sample ? 'Check the transcript and confirm the voice.' : 'Add a voice sample to start chatting.';
   $('listen').disabled = busy && playing !== $('listen');
@@ -133,15 +150,7 @@ async function loadSample(file, signal) {
   result.base64=await asBase64(result.wave);
   signal.throwIfAborted();
   result.url=URL.createObjectURL(result.wave);
-  sample=result;
-  $('filename').textContent=file.name || 'Microphone recording';
-  $('duration').textContent=time(result.seconds);
-  const max = Math.max(...result.bars);
-  $('bars').replaceChildren(...result.bars.map(x=>{
-    const bar=document.createElement('span');
-    bar.style.height=3+33*x/max+'px';
-    return bar;
-  }));
+  displayClip(result,file.name || 'Microphone recording');
   $('words').value='';
   $('words').placeholder='Transcribing on this Mac…';
   update('reference');
@@ -152,6 +161,18 @@ async function loadSample(file, signal) {
   } finally {
     if (sample===result) $('words').placeholder='Type the exact words in this clip…';
   }
+}
+
+function displayClip(result,name) {
+  sample=result;
+  $('filename').textContent=name;
+  $('duration').textContent=time(result.seconds);
+  const max = Math.max(...result.bars);
+  $('bars').replaceChildren(...result.bars.map(x=>{
+    const bar=document.createElement('span');
+    bar.style.height=3+33*x/max+'px';
+    return bar;
+  }));
 }
 
 function play(url,button,signal) {
@@ -197,7 +218,7 @@ function bubble(role,text) {
   const turn=document.createElement('div');
   turn.className=role==='user'?'turn you':'turn';
   const label=document.createElement('small');
-  label.textContent=role==='user'?'You':'Timbre · AI voice';
+  label.textContent=role==='user'?'You':(persona.name || 'Timbre')+' · AI voice';
   const body=document.createElement('div');
   body.className='bubble';
   body.textContent=text;
@@ -242,7 +263,7 @@ async function send(text,signal) {
   update('thinking');
   let response;
   try {
-    response=await api('reply',{messages:history.slice(-13)},signal);
+    response=await api('reply',{messages:history.slice(-13),persona},signal);
     signal.throwIfAborted();
   } catch(error) {
     if(!signal.aborted) {
@@ -287,6 +308,12 @@ function removeVoice() {
   newChat();
   if(sample) URL.revokeObjectURL(sample.url);
   closePlayback();
+  savedId=null;
+  persona={};
+  $('voices').value='';
+  for(const id of ['voiceName','traits','behavior']) $(id).value='';
+  for(const id of ['profileName','personality','instructions','savedStatus']) $(id).textContent='';
+  updateTraits();
   sample=null;
   active=false;
   $('words').value=$('quote').textContent=$('filename').textContent='';
@@ -321,17 +348,132 @@ $('capture').onclick=()=>{
 };
 $('consent').onchange=$('words').oninput=()=>update();
 $('listen').onclick=()=>replay(sample.url,$('listen'));
-$('activate').onclick=()=>{
+function settings() {
+  return {name:$('voiceName').value.trim(),traits:$('traits').value.trim(),
+    behavior:$('behavior').value.trim()};
+}
+
+function activate() {
   if (!sample || !$('consent').checked || !$('words').value.trim()) return;
   enablePlayback();
+  const next=settings();
+  if(history.length && JSON.stringify(next)!==JSON.stringify(persona)) newChat();
+  persona=next;
   active=true;
   notice('sourceError');
+  $('profileName').textContent=persona.name || 'Temporary voice';
+  $('personality').replaceChildren(...traitList().map(name=>{
+    const tag=document.createElement('span');
+    tag.textContent=name;
+    return tag;
+  }));
+  $('instructions').textContent=persona.behavior;
   $('quote').textContent='“'+$('words').value.trim()+'”';
+  $('savedStatus').textContent=savedId?'Saved in this browser. Your chat stays temporary.':
+    'Temporary voice. Choose Edit voice & personality to save it.';
   update();
   if(matchMedia('(max-width:740px)').matches) $('stage').parentElement.scrollIntoView({block:'start'});
   else $('message').focus();
+}
+
+function traitList() {
+  return $('traits').value.split(',').map(value=>value.trim()).filter(Boolean);
+}
+function updateTraits() {
+  const traits=traitList().map(v=>v.toLowerCase());
+  for(const button of $('tags').children)
+    button.setAttribute('aria-pressed', String(traits.includes(button.textContent.toLowerCase())));
+}
+for(const button of $('tags').children) button.onclick=()=>{
+  if($('traits').disabled) return;
+  const list=traitList();
+  const index=list.findIndex(t=>t.toLowerCase()===button.textContent.toLowerCase());
+  if(index>=0) list.splice(index,1);
+  else list.push(button.textContent);
+  const value=list.join(', ');
+  if(value.length<=$('traits').maxLength) $('traits').value=value;
+  updateTraits();
 };
-$('edit').onclick=()=>{active=false;update();$('words').focus();};
+$('traits').oninput=updateTraits;
+$('voiceName').oninput=()=>update();
+
+async function refreshLibrary() {
+  try {
+    const rows=await listProfiles();
+    $('voices').replaceChildren(new Option(rows.length?'Select a saved voice':'No saved voices yet',''),
+      ...rows.map(row=>new Option(row.name,row.id)));
+    $('voices').options[0].disabled=true;
+    $('voices').value=savedId || '';
+    update();
+  } catch {
+    notice('warning','Browser storage unavailable. You can still use a voice for this session.');
+  }
+}
+
+async function openSaved(id) {
+  if (!id || isBusy()) return;
+  try {
+    update('loading');
+    const row=await readProfile(id);
+    if(!row?.consent) throw Error('This voice is no longer available.');
+    const audio=await prepare(row.wave,true);
+    audio.base64=await asBase64(audio.wave);
+    removeVoice();
+    savedId=id;
+    $('voices').value=id;
+    audio.url=URL.createObjectURL(audio.wave);
+    displayClip(audio,row.name);
+    $('words').value=row.transcript;
+    $('voiceName').value=row.name;
+    $('traits').value=row.traits;
+    $('behavior').value=row.behavior;
+    $('consent').checked=true;
+    updateTraits();
+    activate();
+  } catch (error) {
+    notice('sourceError',error.message);
+    await refreshLibrary();
+  } finally { update('idle'); }
+}
+$('save').onclick=async()=>{
+  if (isBusy() || !sample) return;
+  try {
+    update('saving');
+    const data=settings();
+    savedId=await saveProfile({id:savedId,...data,transcript:$('words').value.trim(),
+      wave:sample.wave,consent:$('consent').checked});
+    $('filename').textContent=data.name;
+    await refreshLibrary();
+    activate();
+  } catch(error) { notice('sourceError',error.message); }
+  finally { update('idle'); }
+};
+$('activate').onclick=()=>savedId?openSaved(savedId):activate();
+$('voices').onchange=()=>{
+  const id=$('voices').value;
+  if(sample && (!savedId || !active) && !confirm('Discard the unsaved voice changes and switch?')) {
+    $('voices').value=savedId || '';
+    return;
+  }
+  openSaved(id);
+};
+$('newVoice').onclick=()=>{
+  if(sample && (!savedId || !active) && !confirm('Discard unsaved changes and start a new voice?')) return;
+  removeVoice();
+  $('capture').focus();
+};
+$('delete').onclick=async()=>{
+  if(!savedId || !confirm('Delete this saved voice, its recording and personality from this browser?')) return;
+  try {
+    update('saving');
+    await deleteProfile(savedId);
+    removeVoice();
+    await refreshLibrary();
+  } catch(error) { notice('sourceError',error.message); }
+  finally { update('idle'); }
+};
+$('edit').onclick=()=>{active=false;update();$('voiceName').focus();};
+refreshLibrary();
 $('preview').onclick=()=>run(s=>speak('Hi, this is an AI voice preview. What would you like to talk about?', $('preview'),s));
 $('remove').onclick=removeVoice;
 $('clear').onclick=newChat;

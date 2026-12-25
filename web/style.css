@@ -123,3 +123,41 @@ dialog p{font-size:14px}
 @media(max-width:900px){.wrap{width:94%}.layout{gap:15px;grid-template-columns:minmax(310px,.88fr) 1.2fr}#choose,#profile{padding:19px}.heading{padding:0 18px}.composer{margin:0 15px 19px}}
 @media(max-width:740px){.wrap{width:92%}.bar{height:64px}.brand{font-size:21px;gap:8px}.brand img{width:32px;height:32px}.tools{gap:12px;font-size:12px}.quiet{border:0;font-size:0;gap:0;box-shadow:none;padding:6px}.quiet svg{width:22px;height:22px}.layout{display:flex;flex-direction:column}.heading{min-height:61px}.intro{margin:22px 0 18px}h1{font-size:30px}.intro p{font-size:14px}.stage{min-height:280px}#art{height:205px}#drop{padding:17px 7px}#messages{height:45vh;flex:auto}footer{align-items:start;flex-direction:column;font-size:12px}.tip{margin:15px 0}.round{width:36px;height:36px}#compose{padding:8px;gap:7px}#message{font-size:16px}#live{font-size:12px}.statusline{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Saved voice selector and persona editor */
+.intro{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.library label{display:block;font-size:13px;font-weight:600;color:#575f79;margin-bottom:6px}
+.library .line,.actions,#tags{gap:8px}
+.library select,.entry{min-width:0;background:white;color:var(--ink);border:1px solid #d9dce8;border-radius:11px;padding:10px 12px;font:inherit}
+.library select{width:224px;height:43px;font-size:14px;text-overflow:ellipsis}
+.library select:disabled{color:var(--muted)}
+.library button{white-space:nowrap;font-size:14px;height:43px}
+.entry{width:100%;display:block;resize:vertical}
+#profile .field{margin:14px 0 6px}
+#profile #words{min-height:62px}
+#tags,#personality{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+#tags button,#personality span{padding:5px 11px;border-radius:20px;background:#f1f2fb;color:#555b83;font-size:13px;overflow-wrap:anywhere}
+#tags button[aria-pressed=true],#tags button:hover{background:#e5e2ff;color:#4035c7}
+.actions{display:flex}
+.actions .primary{flex:1}
+.actions button{font-size:14px;padding:11px 13px}
+.actions button:disabled{opacity:.5}
+#profileName{font-size:24px;line-height:1.2;letter-spacing:-.8px;overflow-wrap:anywhere}
+#instructions{margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+#active details{margin-top:16px;font-size:14px}
+#active summary{cursor:pointer;color:var(--muted)}
+#quote{margin-top:6px}
+#delete{color:#ae3e4d}
+#active .line{flex-wrap:wrap;gap:5px}
+#savedStatus{margin-top:10px}
+#active-label{margin-top:14px}
+#choose{display:flex;flex-direction:column}
+#choose #capture{order:-2}
+#choose .or{order:-1}
+#capture:not(.recording){background:var(--blue);color:white;border-color:var(--blue)}
+#capture:not(.recording):hover{background:#3f36d2}
+#browse{background:white;border:1px solid #dad7ff;color:var(--blue)}
+#browse:hover{background:#eae8ff}
+@media(min-width:741px){.conversation{position:sticky;top:15px;align-self:start;height:clamp(535px,71vh,670px)}.stage{min-height:280px}#art{max-height:26vh}}
+@media(max-width:740px){.library{width:100%}.library select{flex:1;width:auto}.intro{gap:15px}.library button{padding:8px 12px}.entry{font-size:16px}}
+#headline,.turn small{overflow-wrap:anywhere;max-width:95%}#newVoice{white-space:nowrap}#words{font-size:14px}

@@ -15,11 +15,18 @@
   <button id="guide" class="quiet"><i data-icon="help"></i>How it works</button></div>
 </div></header>
 <main class="wrap">
-  <div class="intro"><h1>Voice studio</h1><p>Give your AI conversation a familiar voice.</p></div>
+  <div class="intro">
+    <div><h1>Voice studio</h1><p>Record a voice, give it a personality, and start talking.</p></div>
+    <div class="library">
+      <label for="voices">Saved voices</label>
+      <div class="line"><select id="voices" disabled><option value="">No saved voices yet</option></select>
+        <button id="newVoice" class="outline">+ New voice</button></div>
+    </div>
+  </div>
   <aside id="warning" hidden role="alert"></aside>
   <div class="layout">
     <section class="source panel" aria-label="Voice sample">
-      <div class="heading"><h2><i data-icon="wave"></i>Voice sample</h2>
+      <div class="heading"><h2><i data-icon="wave"></i><span id="voiceTitle">Voice sample</span></h2>
         <button class="subtle" id="remove" hidden><i data-icon="trash"></i>Remove</button></div>
       <div id="choose">
         <div id="drop">
@@ -42,19 +49,36 @@
           <div id="bars"></div></div>
         </div>
         <div id="setup">
+          <label for="voiceName" class="field">Voice name</label>
+          <input class="entry" id="voiceName" maxlength="48" autocomplete="off" placeholder="e.g. Maya">
+          <label for="traits" class="field">Personality &amp; speaking style</label>
+          <input class="entry" id="traits" maxlength="160" autocomplete="off" placeholder="Warm, witty, curious…">
+          <div id="tags" aria-label="Suggested traits">
+            <button>Warm</button><button>Playful</button><button>Calm</button><button>Direct</button>
+          </div>
+          <label for="behavior" class="field">How should they behave?</label>
+          <textarea class="entry" id="behavior" rows="3" maxlength="400" placeholder="Talk like a patient coach. Give one practical tip, then ask me a follow-up question."></textarea>
           <label for="words" class="field">Sample transcript</label>
-          <textarea id="words" maxlength="1000" rows="5" placeholder="Transcribing the sample…" spellcheck="false"></textarea>
+          <textarea id="words" maxlength="1000" rows="2" placeholder="Transcribing the sample…" spellcheck="false"></textarea>
           <p class="hint" id="accuracy">Correct any mistakes so the words match your clip exactly.</p>
           <label class="check"><input type="checkbox" id="consent">
             <span>This is my voice or I have the speaker’s permission to use it for AI speech.</span></label>
-          <button class="primary wide" id="activate" disabled>Use this voice <i data-icon="arrow"></i></button>
+          <div class="actions">
+            <button class="primary" id="save" disabled>Save &amp; chat</button>
+            <button class="outline" id="activate" disabled>Use once</button>
+          </div>
+          <p class="hint">Save keeps the audio, transcript and personality in this browser on this Mac.</p>
         </div>
         <div id="active" hidden>
           <div class="active-label"><i data-icon="check"></i>Voice active</div>
-          <p id="quote"></p>
-          <button id="edit" class="subtle">Edit transcript</button>
+          <h3 id="profileName"></h3>
+          <div id="personality"></div>
+          <p id="instructions"></p>
+          <details><summary>Sample transcript</summary><p id="quote"></p></details>
           <button class="outline wide" id="preview"><i data-icon="volume"></i>Preview AI voice</button>
-          <p class="hint">This voice is available in this tab. Remove it to clear the conversation and add another sample.</p>
+          <div class="line"><button id="edit" class="subtle">Edit voice &amp; personality</button>
+          <button id="delete" class="subtle" hidden>Delete saved voice</button></div>
+          <p class="hint" id="savedStatus" role="status"></p>
         </div>
       </div>
       <div id="sourceError" class="error" role="alert" hidden></div>
@@ -85,14 +109,14 @@
       </div>
     </section>
   </div>
-  <footer><span><i data-icon="lock"></i>Audio and chat stay on this Mac</span><span>AI-generated speech · Session only</span></footer>
+  <footer><span><i data-icon="lock"></i>Audio and chat stay on this Mac</span><span>AI-generated speech · Chats are temporary</span></footer>
 </main>
 <dialog id="help">
   <div class="heading"><h2>How it works</h2><button id="close" class="subtle" aria-label="Close"><i data-icon="close"></i></button></div>
   <h3>1. Choose a voice</h3><p>Use a 4–30 second recording of a single consenting speaker. Check the transcript and confirm permission. Voice quality depends on the sample.</p>
-  <h3>2. Send a message</h3><p>Type, or tap the mic to record and tap again to review the transcript before sending. The first reply can take a little longer while the local models load.</p>
+  <h3>2. Send a message</h3><p>Type, or tap the mic to record and tap again to review the transcript before sending. Choose Save &amp; chat to reuse the voice later, or Use once for this session. Style and behavior guide the words. Your recording supplies the sound.</p>
   <h3>3. Talk hands-free</h3><p>Turn on Hands-free to send automatically after a short pause. Wait for “Listening” before speaking again. Use headphones to reduce echo. Stop or press Escape to finish.</p>
-  <h3>What stays private?</h3><p>Whisper transcribes your audio, Qwen writes replies, and Qwen3-TTS uses your reference to speak them. This is an AI voice, with no access to the speaker’s memories. The app keeps no saved profile. Refresh to clear the session.</p>
+  <h3>What stays private?</h3><p>Whisper transcribes your audio, Qwen writes replies, and Qwen3-TTS uses your reference to speak them. This is an AI voice, with no access to the speaker’s memories. Saved voices stay in this browser until deleted. Anyone with access to this browser profile can use them. Refreshing clears your chat and unsaved samples.</p>
 </dialog>
 </body>
 </html>
