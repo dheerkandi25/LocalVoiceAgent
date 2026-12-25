@@ -7,7 +7,7 @@ import numpy as np
 from fastapi.testclient import TestClient
 
 from audio_io import AudioError, RATE, read_wave, write_wave
-from engine import clean_reply
+from engine import clean_reply, instructions, GUIDE
 import server
 
 
@@ -91,6 +91,25 @@ class ServerTests(unittest.TestCase):
         result=self.client.post("/api/reply",json={"messages":history})
         self.assertEqual(result.json(),{"text":"Seine."})
         self.engine.reply.assert_called_once_with(history)
+
+    def test_profile_guides_replies_but_does_not_replace_system_instructions(self):
+        profile={"name":"Juniper","traits":"warm","behavior":"Start with Ahoy."}
+        messages=[{"role":"user","content":"Hello!"}]
+        self.engine.reply.return_value="Ahoy!"
+        result=self.client.post("/api/reply",json={"messages":messages,"persona":profile})
+        self.assertEqual(result.json(),{"text":"Ahoy!"})
+        self.engine.reply.assert_called_once_with(messages,profile)
+        self.assertTrue(instructions(profile).startswith(GUIDE))
+        for value in profile.values():
+            self.assertIn(value,instructions(profile))
+        self.assertEqual(instructions({}),GUIDE)
+
+    def test_reject_oversized_or_unexpected_profile_data(self):
+        for data in ({"name":"x"*49},{"behavior":"x"*401},{"recording":"no"}):
+            result=self.client.post("/api/reply",json={
+                "messages":[{"role":"user","content":"Hi"}],"persona":data})
+            self.assertEqual(result.status_code,422)
+        self.engine.reply.assert_not_called()
 
     def test_invalid_history(self):
         for messages in [[], [{"role":"system","content":"a"}],
