@@ -1,3 +1,4 @@
+import {roles,roleEditor} from './roles.js';
 import {listProfiles, readProfile, saveProfile, deleteProfile} from './profiles.js';
 import {asBase64, prepare, record, enablePlayback, canStream, closePlayback, playStream} from './audio.js';
 import {icon, drawStudio} from './art.js';
@@ -9,6 +10,33 @@ const playback = new Audio();
 let modelsReady = false, sample = null, active = false, live = false, mode = 'idle';
 let task, recorder, playing, stopPlayback, savedId=null;
 let persona={};
+for (const [name,spec] of Object.entries(roles)) {
+  const label=document.createElement('label');
+  const radio=document.createElement('input');
+  radio.type='radio';
+  radio.name='role';
+  radio.value=name;
+  radio.checked=name==='Custom';
+  const caption=document.createElement('span');
+  caption.append(icon(spec.icon),name);
+  label.append(radio,caption);
+  $('roleOptions').append(label);
+}
+const role=roleEditor(updateTraits);
+function showPrompt(open) {
+  $('promptPanel').hidden=!open;
+  $('togglePrompt').setAttribute('aria-expanded',String(open));
+  if(open) $('characterPrompt').focus();
+}
+function promptStatus() {
+  const text=$('characterPrompt').value;
+  $('promptCount').textContent=text.length+' / 1200';
+  $('promptLabel').textContent=text.trim()?'Edit character prompt':'Add character prompt';
+}
+$('togglePrompt').onclick=()=>showPrompt($('promptPanel').hidden);
+$('donePrompt').onclick=()=>{ showPrompt(false); $('togglePrompt').focus(); };
+$('characterPrompt').oninput=promptStatus;
+promptStatus();
 const history = [], clips = new Set();
 const time = seconds => '0:' + String(Math.floor(seconds)).padStart(2,'0');
 const statusText = {saving:'Saving voice…',loading:'Reading clip…', reference:'Transcribing sample…', opening:'Opening microphone…',
@@ -29,6 +57,9 @@ function update(next=mode) {
   const ready = active && modelsReady;
   $('status').textContent = statusText[mode] || (ready ? 'Ready to talk' : 'Waiting for a voice');
   $('status').className = capturing || listening ? 'recording' : busy ? 'busy' : ready ? 'on' : '';
+  $('character').hidden=active;
+  $('roleOptions').disabled=mode==='saving' || mode==='loading';
+  $('characterPrompt').disabled=$('roleOptions').disabled;
   $('choose').hidden = !!sample;
   $('profile').hidden = !sample;
   $('setup').hidden = active;
@@ -311,7 +342,11 @@ function removeVoice() {
   savedId=null;
   persona={};
   $('voices').value='';
-  for(const id of ['voiceName','traits','behavior']) $(id).value='';
+  role.reset();
+  $('voiceName').value=$('characterPrompt').value=$('savedPrompt').textContent='';
+  $('promptDetails').open=false;
+  showPrompt(false);
+  promptStatus();
   for(const id of ['profileName','personality','instructions','savedStatus']) $(id).textContent='';
   updateTraits();
   sample=null;
@@ -349,7 +384,8 @@ $('capture').onclick=()=>{
 $('consent').onchange=$('words').oninput=()=>update();
 $('listen').onclick=()=>replay(sample.url,$('listen'));
 function settings() {
-  return {name:$('voiceName').value.trim(),traits:$('traits').value.trim(),
+  return {name:$('voiceName').value.trim(),role:role.selected,
+    prompt:$('characterPrompt').value.trim(),traits:$('traits').value.trim(),
     behavior:$('behavior').value.trim()};
 }
 
@@ -367,6 +403,9 @@ function activate() {
     tag.textContent=name;
     return tag;
   }));
+  $('roleBadge').replaceChildren(icon(roles[persona.role].icon),persona.role);
+  $('promptDetails').hidden=!persona.prompt;
+  $('savedPrompt').textContent=persona.prompt;
   $('instructions').textContent=persona.behavior;
   $('quote').textContent='“'+$('words').value.trim()+'”';
   $('savedStatus').textContent=savedId?'Saved in this browser. Your chat stays temporary.':
@@ -425,8 +464,9 @@ async function openSaved(id) {
     displayClip(audio,row.name);
     $('words').value=row.transcript;
     $('voiceName').value=row.name;
-    $('traits').value=row.traits;
-    $('behavior').value=row.behavior;
+    role.reset(row);
+    $('characterPrompt').value=row.prompt || '';
+    promptStatus();
     $('consent').checked=true;
     updateTraits();
     activate();
@@ -472,9 +512,14 @@ $('delete').onclick=async()=>{
   } catch(error) { notice('sourceError',error.message); }
   finally { update('idle'); }
 };
-$('edit').onclick=()=>{active=false;update();$('voiceName').focus();};
+$('edit').onclick=()=>{
+  active=false;
+  update();
+  showPrompt(!!$('characterPrompt').value.trim());
+  $('roleOptions').scrollIntoView({block:'nearest'});
+};
 refreshLibrary();
-$('preview').onclick=()=>run(s=>speak('Hi, this is an AI voice preview. What would you like to talk about?', $('preview'),s));
+$('preview').onclick=()=>run(s=>speak(roles[persona.role].preview, $('preview'),s));
 $('remove').onclick=removeVoice;
 $('clear').onclick=newChat;
 $('message').oninput=()=>update();

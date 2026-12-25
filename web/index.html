@@ -16,7 +16,7 @@
 </div></header>
 <main class="wrap">
   <div class="intro">
-    <div><h1>Voice studio</h1><p>Record a voice, give it a personality, and start talking.</p></div>
+    <div><h1>Voice studio</h1><p>Pick a role, add a voice, and start talking.</p></div>
     <div class="library">
       <label for="voices">Saved voices</label>
       <div class="line"><select id="voices" disabled><option value="">No saved voices yet</option></select>
@@ -24,6 +24,21 @@
     </div>
   </div>
   <aside id="warning" hidden role="alert"></aside>
+  <section id="character" aria-label="Character settings">
+    <div class="roleRow">
+      <fieldset id="roleOptions" aria-label="Character role"></fieldset>
+      <button type="button" id="togglePrompt" class="outline" aria-expanded="false" aria-controls="promptPanel">
+        <i data-icon="pen"></i><span id="promptLabel">Add character prompt</span>
+      </button>
+    </div>
+    <div id="promptPanel" hidden>
+      <div class="line"><label for="characterPrompt">Character prompt</label>
+        <small id="promptCount"></small></div>
+      <textarea class="entry" id="characterPrompt" rows="3" maxlength="1200" aria-describedby="promptHint" placeholder="You grew up by the ocean and love astronomy. Use playful space analogies. Call me Captain and ask one question at a time."></textarea>
+      <div class="line"><p id="promptHint">Add a backstory, favorite phrases or special instructions. Save the voice to keep these details.</p>
+        <button id="donePrompt" class="subtle">Done</button></div>
+    </div>
+  </section>
   <div class="layout">
     <section class="source panel" aria-label="Voice sample">
       <div class="heading"><h2><i data-icon="wave"></i><span id="voiceTitle">Voice sample</span></h2>
@@ -71,9 +86,10 @@
         </div>
         <div id="active" hidden>
           <div class="active-label"><i data-icon="check"></i>Voice active</div>
-          <h3 id="profileName"></h3>
+          <div class="line profileHeading"><h3 id="profileName"></h3><span id="roleBadge"></span></div>
           <div id="personality"></div>
           <p id="instructions"></p>
+          <details id="promptDetails" hidden><summary>Character prompt</summary><p id="savedPrompt"></p></details>
           <details><summary>Sample transcript</summary><p id="quote"></p></details>
           <button class="outline wide" id="preview"><i data-icon="volume"></i>Preview AI voice</button>
           <div class="line"><button id="edit" class="subtle">Edit voice &amp; personality</button>
@@ -114,7 +130,7 @@
 <dialog id="help">
   <div class="heading"><h2>How it works</h2><button id="close" class="subtle" aria-label="Close"><i data-icon="close"></i></button></div>
   <h3>1. Choose a voice</h3><p>Use a 4–30 second recording of a single consenting speaker. Check the transcript and confirm permission. Voice quality depends on the sample.</p>
-  <h3>2. Send a message</h3><p>Type, or tap the mic to record and tap again to review the transcript before sending. Choose Save &amp; chat to reuse the voice later, or Use once for this session. Style and behavior guide the words. Your recording supplies the sound.</p>
+  <h3>2. Send a message</h3><p>Type, or tap the mic to record and tap again to review the transcript before sending. Choose a role to fill in editable traits and behavior. Add a character prompt for extra details. Choose Save &amp; chat to reuse the voice later, or Use once for this session. Style and behavior guide the words. Your recording supplies the sound.</p>
   <h3>3. Talk hands-free</h3><p>Turn on Hands-free to send automatically after a short pause. Wait for “Listening” before speaking again. Use headphones to reduce echo. Stop or press Escape to finish.</p>
   <h3>What stays private?</h3><p>Whisper transcribes your audio, Qwen writes replies, and Qwen3-TTS uses your reference to speak them. This is an AI voice, with no access to the speaker’s memories. Saved voices stay in this browser until deleted. Anyone with access to this browser profile can use them. Refreshing clears your chat and unsaved samples.</p>
 </dialog>

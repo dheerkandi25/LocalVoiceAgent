@@ -161,3 +161,29 @@ dialog p{font-size:14px}
 @media(min-width:741px){.conversation{position:sticky;top:15px;align-self:start;height:clamp(535px,71vh,670px)}.stage{min-height:280px}#art{max-height:26vh}}
 @media(max-width:740px){.library{width:100%}.library select{flex:1;width:auto}.intro{gap:15px}.library button{padding:8px 12px}.entry{font-size:16px}}
 #headline,.turn small{overflow-wrap:anywhere;max-width:95%}#newVoice{white-space:nowrap}#words{font-size:14px}
+
+/* Role presets and the optional character brief */
+#character{margin:0 0 20px}
+.roleRow{display:flex;align-items:center;gap:14px;justify-content:space-between}
+#roleOptions{display:flex;flex:1;min-width:0;flex-wrap:wrap;gap:7px;margin:0;padding:0;border:0}
+#roleOptions label{position:relative;flex:auto;cursor:pointer}
+#roleOptions input{position:absolute;opacity:0;width:1px;height:1px}
+#roleOptions span,#roleBadge{display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;font-size:14px;font-weight:550;border:1px solid #dfe1ec;background:white;border-radius:12px;padding:11px 10px}
+#roleOptions svg{color:#747996}
+#roleOptions span:hover{border-color:#aaa6ee}
+#roleOptions input:checked+span{color:var(--blue);border-color:#847bff;background:#eeedff;box-shadow:inset 0 0 0 .5px #847bff}
+#roleOptions input:checked+span svg{color:var(--blue)}
+#roleOptions input:focus-visible+span{outline:3px solid #aaa6ff;outline-offset:2px}
+#togglePrompt{font-size:14px;min-height:45px;color:#4d42ce;white-space:nowrap}
+#promptPanel{padding:18px 22px 12px;margin-top:13px;background:white;border:1px solid var(--border);border-radius:17px}
+#promptPanel label{font-size:15px;font-weight:600}
+#characterPrompt{margin:9px 0 5px}
+#promptHint,#promptCount{font-size:13px;color:var(--muted)}
+#donePrompt{color:var(--blue);padding:0 8px;margin-left:12px}
+.profileHeading{align-items:flex-start;gap:8px;flex-wrap:wrap}
+#roleBadge{padding:5px 10px;background:var(--wash);color:var(--blue);font-size:13px;border:none}
+#roleBadge svg{width:15px;height:15px}
+#savedPrompt{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px;max-height:160px;overflow:auto}
+@media(max-width:1210px){.roleRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}#roleOptions{display:contents}#roleOptions span,#togglePrompt{font-size:13px;padding:10px 5px;min-height:42px}#togglePrompt{white-space:normal;line-height:1.2}}
+@media(max-width:740px){#roleOptions span,#togglePrompt{font-size:12px;flex-direction:column;gap:4px;height:62px}#togglePrompt{padding:4px}#togglePrompt svg{display:none}#promptPanel{padding:13px}#promptHint{font-size:12px}}
+@media(max-width:370px){#roleOptions span{font-size:11px}}

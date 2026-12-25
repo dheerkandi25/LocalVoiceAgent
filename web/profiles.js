@@ -49,11 +49,11 @@ export function listProfiles() {
 export const readProfile = id=>transaction('readonly',store=>store.get(id));
 export const deleteProfile = id=>transaction('readwrite',store=>store.delete(id));
 
-export function saveProfile({id,name,traits,behavior,transcript,wave,consent}) {
+export function saveProfile({id,name,role,traits,behavior,prompt,transcript,wave,consent}) {
   if(!name.trim() || !consent || !transcript.trim() || !wave?.size)
     throw Error('Add a name, recording, transcript and permission before saving.');
   return transaction('readwrite',store=>store.put({
-    id:id || crypto.randomUUID(), name, nameKey:name.toLowerCase(), traits, behavior,
+    id:id || crypto.randomUUID(), name, nameKey:name.toLowerCase(), role, traits, behavior, prompt,
     transcript, wave, consent:true
   }));
 }
