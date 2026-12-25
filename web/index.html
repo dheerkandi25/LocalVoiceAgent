@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Timbre · Voice studio</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="studio.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand"><img src="mark.svg" width="37" height="37" alt="">Timbre</div>
+  <div class="tools"><span id="health" class="health" role="status">Checking models</span>
+  <button id="guide" class="quiet"><i data-icon="help"></i>How it works</button></div>
+</div></header>
+<main class="wrap">
+  <div class="intro"><h1>Voice studio</h1><p>Give your AI conversation a familiar voice.</p></div>
+  <aside id="warning" hidden role="alert"></aside>
+  <div class="layout">
+    <section class="source panel" aria-label="Voice sample">
+      <div class="heading"><h2><i data-icon="wave"></i>Voice sample</h2>
+        <button class="subtle" id="remove" hidden><i data-icon="trash"></i>Remove</button></div>
+      <div id="choose">
+        <div id="drop">
+          <input type="file" id="file" accept="audio/*,.m4a,.wav,.mp3,.webm,.flac" hidden>
+          <div class="cloud"><i data-icon="upload"></i></div>
+          <h3>Drop audio here</h3>
+          <p>WAV, MP3 or M4A · Up to 30 sec</p>
+          <button id="browse" class="primary">Choose file</button>
+        </div>
+        <div class="or">or</div>
+        <button id="capture" class="outline wide"><i data-icon="mic"></i>Record a sample</button>
+        <div class="tip"><i data-icon="spark"></i><div><strong>For a closer match</strong>
+          <p>Use 10–20 seconds of one person speaking naturally, without music or background noise.</p></div></div>
+        <p class="consent-note">Use your own voice or a voice you have permission to use.</p>
+      </div>
+      <div id="profile" hidden>
+        <div class="clip">
+          <div class="line"><strong id="filename"></strong><span id="duration"></span></div>
+          <div class="line"><button class="round" id="listen" aria-label="Play reference"><i data-icon="play"></i></button>
+          <div id="bars"></div></div>
+        </div>
+        <div id="setup">
+          <label for="words" class="field">Sample transcript</label>
+          <textarea id="words" maxlength="1000" rows="5" placeholder="Transcribing the sample…" spellcheck="false"></textarea>
+          <p class="hint" id="accuracy">Correct any mistakes so the words match your clip exactly.</p>
+          <label class="check"><input type="checkbox" id="consent">
+            <span>This is my voice or I have the speaker’s permission to use it for AI speech.</span></label>
+          <button class="primary wide" id="activate" disabled>Use this voice <i data-icon="arrow"></i></button>
+        </div>
+        <div id="active" hidden>
+          <div class="active-label"><i data-icon="check"></i>Voice active</div>
+          <p id="quote"></p>
+          <button id="edit" class="subtle">Edit transcript</button>
+          <button class="outline wide" id="preview"><i data-icon="volume"></i>Preview AI voice</button>
+          <p class="hint">This voice is available in this tab. Remove it to clear the conversation and add another sample.</p>
+        </div>
+      </div>
+      <div id="sourceError" class="error" role="alert" hidden></div>
+    </section>
+    <section class="conversation panel" aria-label="Conversation">
+      <div class="heading">
+        <h2><i data-icon="chat"></i>Conversation</h2>
+        <button id="clear" class="subtle" disabled><i data-icon="reset"></i>New chat</button>
+      </div>
+      <div class="stage" id="stage">
+        <canvas id="art" aria-hidden="true"></canvas>
+        <h3 id="headline">Ready when you are</h3>
+        <p id="caption">Add a voice sample to start chatting.</p>
+      </div>
+      <div id="messages" role="log" aria-live="polite" hidden></div>
+      <div class="composer">
+        <div id="chatError" class="error" role="alert" hidden></div>
+        <div class="line statusline">
+          <span id="status" role="status">Waiting for a voice</span>
+          <button id="cancel" class="subtle" hidden><i data-icon="stop"></i>Stop</button>
+          <button id="live" aria-pressed="false" disabled>Hands-free <span></span></button>
+        </div>
+        <form id="compose">
+          <button id="mic" type="button" class="round" title="Record a message" aria-label="Record a message" disabled><i data-icon="mic"></i></button>
+          <input id="message" autocomplete="off" aria-label="Message" maxlength="600" placeholder="Type a message…" disabled>
+          <button id="send" class="round" aria-label="Send message" disabled><i data-icon="up"></i></button>
+        </form>
+      </div>
+    </section>
+  </div>
+  <footer><span><i data-icon="lock"></i>Audio and chat stay on this Mac</span><span>AI-generated speech · Session only</span></footer>
+</main>
+<dialog id="help">
+  <div class="heading"><h2>How it works</h2><button id="close" class="subtle" aria-label="Close"><i data-icon="close"></i></button></div>
+  <h3>1. Choose a voice</h3><p>Use a 4–30 second recording of a single consenting speaker. Check the transcript and confirm permission. Voice quality depends on the sample.</p>
+  <h3>2. Send a message</h3><p>Type, or tap the mic to record and tap again to review the transcript before sending. The first reply can take a little longer while the local models load.</p>
+  <h3>3. Talk hands-free</h3><p>Turn on Hands-free to send automatically after a short pause. Wait for “Listening” before speaking again. Use headphones to reduce echo. Stop or press Escape to finish.</p>
+  <h3>What stays private?</h3><p>Whisper transcribes your audio, Qwen writes replies, and Qwen3-TTS uses your reference to speak them. This is an AI voice, with no access to the speaker’s memories. The app keeps no saved profile. Refresh to clear the session.</p>
+</dialog>
+</body>
+</html>
