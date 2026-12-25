@@ -1,0 +1,11 @@
+# macOS arm64, Python 3.11
+mlx-audio==0.6.13
+mlx-lm==0.32.2
+mlx-whisper==0.4.3
+fastapi==0.168.5
+uvicorn==0.58.0
+python-multipart==0.0.37
+soundfile==0.14.0
+numpy==2.4.6
+huggingface-hub==2.8.0
+httpx==0.29.0
