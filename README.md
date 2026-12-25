@@ -21,6 +21,24 @@ cd LocalVoiceAgent
 
 For manual startup, run `.venv/bin/python server.py` and open [the local studio](http://127.0.0.1:8765). This build requires Apple Metal. Remote sessions and restricted sandboxes may have no GPU access.
 
+## Give your voice a role
+
+Pick a role before recording or select **Edit voice & personality** on a saved voice. Each preset starts with editable traits and behavior. While you try different roles, the editor remembers your drafts. Only the selected role is saved. Older voices open as **Custom** and keep their previous settings.
+
+| Role | Starting style |
+| --- | --- |
+| Girlfriend | Affectionate, attentive conversation with gentle teasing |
+| Friend | Casual conversation that makes room for humor and honest advice |
+| Teacher | Concrete examples and a short check for understanding |
+| Life Coach | Questions that clarify goals and help choose a next step |
+| Motivator | Brief encouragement and an action to try now |
+| Narrator | Vivid scenes, natural pauses and consistent storytelling |
+| Custom | Your own traits and instructions |
+
+Choose **Add character prompt** to give the character up to 1,200 characters of extra direction. For example, try Teacher with “Call me Captain. Use examples about the ocean. When I make a mistake, give me a hint before the answer.” The prompt stays in place as you explore roles. **Done** folds up the editor. Use **Save & chat** or **Save changes** to persist it. To remove it, clear the text and save again.
+
+The preview plays a short example line for the role. During conversation the local model receives the role, traits, behavior and prompt together with your message. The recording supplies the sound. Updating the role or prompt starts a fresh conversation.
+
 ## Have a conversation
 
 1. Choose **Record a sample**, select a file or drop it on the page. Use your own voice or a speaker who has explicitly agreed to synthetic speech. Record 10–20 seconds of one speaker in a quiet room. The app accepts 4–30 seconds and up to 20 MB. WAV, MP3 and M4A work when your browser can decode them.
@@ -47,7 +65,7 @@ The recording guides acoustic similarity. The traits and behavior influence word
 
 This is a single-user local app. Keep it on loopback. Do not forward the port or expose it on a public network. It has no online accounts or authentication. The permission checkbox records your confirmation with the profile and cannot independently verify a speaker's identity. Disclose that the output is AI-generated. Never pass it off as a real recording of someone's words.
 
-Model files stay under the ignored `models/` directory. The server uses local-only model paths and disables Hugging Face networking during inference. Only explicit saves persist. The browser stores the clip, transcript, name, consent and behavior in IndexedDB at the current origin. Use the same browser profile and address (127.0.0.1 and localhost have separate storage). Anyone using this browser profile can access saved voices. There is no additional app-level encryption. Private browsing, deleting site data and browser storage eviction can remove profiles. Chat history stays temporary. The server keeps no voice database. Refresh to clear an open tab. Requests already running may briefly outlive a reset. Closing the server releases its models.
+Model files stay under the ignored `models/` directory. The server uses local-only model paths and disables Hugging Face networking during inference. Only explicit saves persist. The browser stores the clip, transcript, name, consent, role, traits, behavior and character prompt in IndexedDB at the current origin. Use the same browser profile and address (127.0.0.1 and localhost have separate storage). Anyone using this browser profile can access saved voices. There is no additional app-level encryption. Private browsing, deleting site data and browser storage eviction can remove profiles. Chat history stays temporary. The server keeps no voice database. Refresh to clear an open tab. Requests already running may briefly outlive a reset. Closing the server releases its models.
 
 Speech is turn-based. If the badge says Warming up, the first request may wait for model loading. A longer answer takes longer to synthesize. The agent approximates a vocal sound. It has no knowledge of the original speaker's memories, personality or views. Recognition, voice similarity and model answers can be wrong. English is the tested language.
 
@@ -67,6 +85,7 @@ The first command uses tones and stubbed inference. The optional browser test re
 .venv/bin/python -m unittest discover -s tests -v
 uv run --no-project --with playwright python tests/browser_smoke.py /path/to/reference.wav /path/to/question.wav
 uv run --no-project --with playwright python tests/profile_smoke.py /path/to/synthetic-reference.wav
+uv run --no-project --with playwright python tests/role_smoke.py /path/to/synthetic-reference.wav
 ```
 
 This repository contains the app and setup scripts. Model weights are downloaded from the linked projects under their respective licenses.
