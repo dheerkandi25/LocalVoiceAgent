@@ -1,8 +1,8 @@
-# Timbre
+# The Voice Shop
 
 A local voice agent for Apple Silicon Macs. Record or upload an authorized voice sample, name the voice and describe how the assistant should respond. You can speak hands-free, edit a microphone transcript or type a message. No API keys or paid inference services are needed.
 
-![Timbre voice studio before adding a recording](docs/studio.png)
+![The Voice Shop before adding a recording](docs/studio.png)
 
 ## Get started
 
@@ -10,13 +10,13 @@ Use a native Apple Silicon terminal, Python 3.11 or [uv](https://docs.astral.sh/
 
 1. Clone this repository and open its directory.
 2. Double-click **setup.command** once or run the setup command below. This creates a private Python environment and downloads about 5 GB of models.
-3. Double-click **Timbre.command** to start the local server and open the app. Leave the Terminal window running. Press Control-C there to shut it down.
+3. Double-click **The Voice Shop.command** to start the local server and open the app. Leave the Terminal window running. Press Control-C there to shut it down.
 
 ```sh
 git clone https://github.com/dheerkandi25/LocalVoiceAgent.git
 cd LocalVoiceAgent
 ./setup.command
-./Timbre.command
+./"The Voice Shop.command"
 ```
 
 For manual startup, run `.venv/bin/python server.py` and open [the local studio](http://127.0.0.1:8765). This build requires Apple Metal. Remote sessions and restricted sandboxes may have no GPU access.

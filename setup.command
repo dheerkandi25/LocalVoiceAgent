@@ -23,4 +23,4 @@ else
   .venv/bin/python -m pip install -r requirements.txt
 fi
 .venv/bin/python models.py
-echo "Setup complete. Double-click Timbre.command to open your local studio."
+echo "Setup complete. Double-click The Voice Shop.command to open your local studio."

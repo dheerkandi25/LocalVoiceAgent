@@ -1,4 +1,4 @@
-"""Timbre: a loopback-only, stateless web app. Start with python server.py."""
+"""The Voice Shop: a loopback-only, stateless web app. Start with python server.py."""
 import asyncio
 import base64
 import binascii
@@ -212,5 +212,5 @@ app.mount("/", StaticFiles(directory=ROOT / "web", html=True), name="studio")
 if __name__ == "__main__":
     import uvicorn
     app.state.preload = True
-    print(f"Timbre · http://{HOST}:{PORT}", flush=True)
+    print(f"The Voice Shop · http://{HOST}:{PORT}", flush=True)
     uvicorn.run(app, host=HOST, port=PORT, access_log=False, proxy_headers=False)

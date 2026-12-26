@@ -249,7 +249,7 @@ function bubble(role,text) {
   const turn=document.createElement('div');
   turn.className=role==='user'?'turn you':'turn';
   const label=document.createElement('small');
-  label.textContent=role==='user'?'You':(persona.name || 'Timbre')+' · AI voice';
+  label.textContent=role==='user'?'You':(persona.name || 'The Voice Shop')+' · AI voice';
   const body=document.createElement('div');
   body.className='bubble';
   body.textContent=text;

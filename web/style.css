@@ -15,7 +15,7 @@ header{border-bottom:1px solid var(--border);background:#ffffffea}
 .bar,.tools,.brand,.health,.line,.heading,h2,footer,footer span,.active-label{display:flex;align-items:center}
 .bar,.heading,.line,footer{justify-content:space-between}
 .bar{height:78px}
-.brand{letter-spacing:-1px;font-size:25px;font-weight:710;gap:11px}
+.brand{white-space:nowrap;letter-spacing:-1px;font-size:25px;font-weight:710;gap:11px}
 .tools{gap:22px;font-size:14px}
 .quiet,.outline{border:1px solid #d9dce8;border-radius:12px;background:white;padding:10px 15px;box-shadow:0 2px 2px #22234404}
 .quiet:not(:disabled):hover,.outline:not(:disabled):hover{border-color:#afadee;color:var(--blue);background:#fbfaff}
@@ -121,7 +121,7 @@ dialog h3{margin:18px 0 5px;font-size:16px}
 dialog p{font-size:14px}
 @media(min-width:1500px){.intro{margin:6vh 0 32px}.stage{min-height:430px}}
 @media(max-width:900px){.wrap{width:94%}.layout{gap:15px;grid-template-columns:minmax(310px,.88fr) 1.2fr}#choose,#profile{padding:19px}.heading{padding:0 18px}.composer{margin:0 15px 19px}}
-@media(max-width:740px){.wrap{width:92%}.bar{height:64px}.brand{font-size:21px;gap:8px}.brand img{width:32px;height:32px}.tools{gap:12px;font-size:12px}.quiet{border:0;font-size:0;gap:0;box-shadow:none;padding:6px}.quiet svg{width:22px;height:22px}.layout{display:flex;flex-direction:column}.heading{min-height:61px}.intro{margin:22px 0 18px}h1{font-size:30px}.intro p{font-size:14px}.stage{min-height:280px}#art{height:205px}#drop{padding:17px 7px}#messages{height:45vh;flex:auto}footer{align-items:start;flex-direction:column;font-size:12px}.tip{margin:15px 0}.round{width:36px;height:36px}#compose{padding:8px;gap:7px}#message{font-size:16px}#live{font-size:12px}.statusline{font-size:12px}}
+@media(max-width:740px){.wrap{width:92%}.bar{height:64px}.brand{font-size:clamp(17px,5.2vw,21px);gap:8px}.brand img{width:32px;height:32px}.tools{gap:12px;font-size:12px}.quiet{border:0;font-size:0;gap:0;box-shadow:none;padding:6px}.quiet svg{width:22px;height:22px}.layout{display:flex;flex-direction:column}.heading{min-height:61px}.intro{margin:22px 0 18px}h1{font-size:30px}.intro p{font-size:14px}.stage{min-height:280px}#art{height:205px}#drop{padding:17px 7px}#messages{height:45vh;flex:auto}footer{align-items:start;flex-direction:column;font-size:12px}.tip{margin:15px 0}.round{width:36px;height:36px}#compose{padding:8px;gap:7px}#message{font-size:16px}#live{font-size:12px}.statusline{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* Saved voice selector and persona editor */
@@ -187,3 +187,5 @@ dialog p{font-size:14px}
 @media(max-width:1210px){.roleRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}#roleOptions{display:contents}#roleOptions span,#togglePrompt{font-size:13px;padding:10px 5px;min-height:42px}#togglePrompt{white-space:normal;line-height:1.2}}
 @media(max-width:740px){#roleOptions span,#togglePrompt{font-size:12px;flex-direction:column;gap:4px;height:62px}#togglePrompt{padding:4px}#togglePrompt svg{display:none}#promptPanel{padding:13px}#promptHint{font-size:12px}}
 @media(max-width:370px){#roleOptions span{font-size:11px}}
+
+@media(max-width:370px){.bar .tools{gap:6px}.bar .health{font-size:11px}.brand img{height:26px;width:26px}.brand{gap:5px}.bar .quiet{padding:3px}}
